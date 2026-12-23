@@ -1,5 +1,7 @@
 import { showMap } from "./map.js";
 
+const solid = await import("./map3d.js").catch((error) => console.warn("no 3D:", error));
+
 const $ = (id) => document.getElementById(id);
 const DAY = 86400000;
 const time = (date) => Date.parse(`${date}T00:00:00Z`);
@@ -118,6 +120,35 @@ function draw(data, state) {
   $("chart").replaceChildren(svg);
 }
 
+// The 3D map, or the flat one where the browser cannot draw in 3D.
+function makeMap(outlines, items, lights, onPick) {
+  if (!solid) return showMap($("map"), outlines, lights, onPick);
+  let map;
+  try {
+    map = solid.showMap3d($("map"), $("label"), outlines, items, onPick);
+  } catch (error) {
+    console.warn("no 3D:", error);
+    $("map").replaceWith($("map").cloneNode());
+    return showMap($("map"), outlines, lights, onPick);
+  }
+  const views = {
+    "by-peak": [(i) => i.forecast, "Height is the expected peak. One light is 50 MW. Drag to turn, and choose a state to see its forecast. Flat states are not forecast."],
+    "by-doubt": [(i) => (i.high - i.low) / i.forecast, "Height is how wide the likely range is for the state's size. Taller means harder to predict."],
+  };
+  function show(chosen) {
+    for (const id of Object.keys(views)) $(id).setAttribute("aria-pressed", id === chosen);
+    $("map-note").textContent = views[chosen][1];
+    map.measure(views[chosen][0]);
+  }
+  for (const id of Object.keys(views)) $(id).addEventListener("click", () => show(id));
+  $("nearer").addEventListener("click", () => map.zoom(0.8));
+  $("farther").addEventListener("click", () => map.zoom(1.25));
+  $("home").addEventListener("click", () => map.reset());
+  $("tools").hidden = false;
+  show("by-peak");
+  return map;
+}
+
 function showStates(data, outlines) {
   const date = data.forecasts.at(-1)?.date;
   const items = data.forecasts.filter((f) => f.date === date).sort((a, b) => b.forecast - a.forecast);
@@ -149,7 +180,7 @@ function showStates(data, outlines) {
     line.addEventListener("click", () => pick(item));
     return line;
   });
-  const map = showMap($("map"), outlines, lights, (state) => pick(items.find((i) => i.state === state)));
+  const map = makeMap(outlines, items, lights, (state) => pick(items.find((i) => i.state === state)));
   function pick(item) {
     rows.forEach((line, i) => {
       line.classList.toggle("on", items[i] === item);

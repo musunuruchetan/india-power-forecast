@@ -3,7 +3,7 @@
 Forecasts tomorrow's peak electricity demand in 13 Indian states, saves the forecast before the
 day starts, and scores it in public once the real number is out.
 
-![The scoreboard page: a night map of India where each light is 50 MW of expected demand](docs/screenshot.png)
+![The scoreboard page: a 3D night map of India where taller states have a higher expected peak](docs/screenshot.png)
 
 Many forecasting projects only show a test on old data. Here every forecast is committed before
 the answer exists, and the
@@ -12,21 +12,24 @@ shows when. Saved forecasts are never edited.
 
 ## Results on past days
 
-A replay of 1 January to 22 December 2026 (355 days), retraining each month on earlier days only:
+A replay of 1 January to 22 December 2026 (356 days), retraining each month on earlier days only:
 
 | Method | Average miss |
 | --- | --- |
-| This model, without weather | **4.4%** |
+| This model | **3.8%** |
+| This model without weather | 4.4% |
 | Same as the newest reported day | 5.4% |
-| Same as the same day last week | 7.4% |
+| Same as the same day last week | 7.5% |
 
-84% of the results fell inside the likely range, which aims for 80%. Settings and the width of the
+82% of the results fell inside the likely range, which aims for 80%. Settings and the width of the
 range were chosen on July to December 2025, before the model was run on 2026. Each state counts
-the same in the average. The hardest states were Punjab (6.3%) and Haryana (6.0%), the easiest
-Maharashtra (3.0%).
+the same in the average. The hardest states were Punjab (5.7%) and Haryana (4.9%), the easiest
+Madhya Pradesh (2.6%).
 
-The code also supports weather forecasts as inputs. That version has not been tested yet, so no
-result is claimed for it.
+The weather inputs are old forecasts as they were issued two days ahead, not the weather that
+happened, because only a forecast exists when the job runs. If no weather forecast is available on
+a day, the version without weather is used and the saved file says so. The first live forecast, for
+24 December 2026, was made that way.
 
 Live results are in `scores.csv` once the first forecast day is over.
 
@@ -36,7 +39,8 @@ Live results are in `scores.csv` once the first forecast day is over.
    the day before. The parser finds rows and columns by name, because the layout moves, and drops
    numbers that contradict each other.
 2. **Learn.** One LightGBM model covers all states. It predicts how far a day's peak will be from
-   the state's last-week level, using recent demand, the weekday, the season and state holidays.
+   the state's last-week level, using recent demand, the weekday, the season, state holidays and the
+   weather forecast.
    Three quantile versions give the middle and the likely range.
 3. **Save.** The forecast for tomorrow goes to `forecasts/<date>.csv`, once.
 4. **Score.** When the real number arrives, `scores.csv` records the miss next to the two simple
@@ -70,4 +74,4 @@ uv run python -m gridcast site         # refresh the web page's data
 Demand: [Grid-India](https://grid-india.in) daily power supply position reports.
 Weather: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
 State outlines: [DataMeet India community](https://github.com/datameet/maps) (CC BY 4.0), simplified by
-`scripts/make_map.py`. Typeface: Archivo (OFL). Code: MIT.
+`scripts/make_map.py`. 3D: three.js (MIT). Typeface: Archivo (OFL). Code: MIT.

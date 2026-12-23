@@ -1,11 +1,11 @@
-// India at night: every light stands for the same amount of expected demand.
-const MW_PER_LIGHT = 50;
+// The flat map, for browsers that cannot show the 3D one. Every light stands for the same amount of expected demand.
+export const MW_PER_LIGHT = 50;
 const SWITCH_ON = 1100; // milliseconds until all lights are on
 
 // Points spread evenly over a state. Each new point falls into the largest gap left by the ones
 // before, so any number of lights covers the whole state. (Martin Roberts' R2 sequence.) A small
 // push, the same on every visit, hides the pattern that the sequence would show.
-function spread(context, path, count, width, height) {
+export function spread(context, path, count, width, height) {
   const points = [];
   let box = [width, height, 0, 0];
   for (const [, x, y] of path.text.matchAll(/(\d+) (\d+)/g)) {

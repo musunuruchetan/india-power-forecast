@@ -18,8 +18,22 @@
     </div>
     <p class="now" id="now" aria-live="polite"><span id="now-name"></span><b id="now-peak"></b><span id="now-range"></span></p>
     <div class="map">
-      <canvas id="map" role="img" aria-label="Map of India. Every light is 50 megawatts of a state's expected peak. The table below has the same numbers."></canvas>
-      <p class="key"><i></i><span>One light is 50 MW of expected peak, spread over its state. Choose a state to see its forecast. States without lights are not forecast.</span></p>
+      <div class="stage">
+        <canvas id="map" tabindex="0" role="img" aria-label="3D map of India. Taller states have a higher expected peak. Arrow keys turn the map. The table below has the same numbers."></canvas>
+        <span id="label" class="label" aria-hidden="true" hidden></span>
+      </div>
+      <div class="tools" id="tools" hidden>
+        <div class="choice" role="group" aria-label="What the height shows">
+          <button type="button" id="by-peak" aria-pressed="true">Expected peak</button>
+          <button type="button" id="by-doubt" aria-pressed="false">Uncertainty</button>
+        </div>
+        <div class="choice" role="group" aria-label="View">
+          <button type="button" id="nearer" aria-label="Zoom in"><svg viewBox="0 0 16 16"><path d="M3 8h10M8 3v10"/></svg></button>
+          <button type="button" id="farther" aria-label="Zoom out"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button>
+          <button type="button" id="home">Reset view</button>
+        </div>
+      </div>
+      <p class="key"><i></i><span id="map-note">One light is 50 MW of expected peak, spread over its state. Choose a state to see its forecast. States without lights are not forecast.</span></p>
     </div>
   </div>
 </header>
