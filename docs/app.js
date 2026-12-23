@@ -56,7 +56,8 @@ function strip(item, limit) {
   return svg;
 }
 
-function draw(data, state) {
+// Four weeks of one state as a chart. `say` receives the text for the day under the pointer.
+function draw(data, state, say) {
   const past = data.demand.filter((d) => d.state === state);
   const first = time(past[0].date);
   const guesses = data.forecasts.filter((f) => f.state === state && time(f.date) >= first);
@@ -96,10 +97,9 @@ function draw(data, state) {
 
   const newest = guesses.at(-1);
   const rest = newest
-    ? `${short(newest.date)}: ${gw(newest.forecast)} expected, likely ${gw(newest.low)} to ${gw(newest.high)}`
-    : `${short(past.at(-1).date)}: ${gw(past.at(-1).peak_mw)}`;
-  $("detail-name").textContent = state;
-  $("detail-text").textContent = rest;
+    ? `The last four weeks, and ${short(newest.date)} expected`
+    : `The last four weeks, up to ${short(past.at(-1).date)}`;
+  say(rest);
   svg.addEventListener("pointermove", (event) => {
     const box = svg.getBoundingClientRect();
     const at = ((event.clientX - box.left) / box.width) * W;
@@ -108,31 +108,32 @@ function draw(data, state) {
     const guess = guesses.find((f) => time(f.date) === t);
     if (!actual && !guess) return;
     const parts = [actual && `${gw(actual.peak_mw)} happened`, guess && `${gw(guess.forecast)} forecast`];
-    $("detail-text").textContent = `${short((actual ?? guess).date)}: ${parts.filter(Boolean).join(", ")}`;
+    say(`${short((actual ?? guess).date)}: ${parts.filter(Boolean).join(", ")}`);
     cursor.setAttribute("x1", x(t));
     cursor.setAttribute("x2", x(t));
     cursor.setAttribute("visibility", "visible");
   });
   svg.addEventListener("pointerleave", () => {
     cursor.setAttribute("visibility", "hidden");
-    $("detail-text").textContent = rest;
+    say(rest);
   });
-  $("chart").replaceChildren(svg);
+  return svg;
 }
 
 // The 3D map, or the flat one where the browser cannot draw in 3D.
-function makeMap(outlines, items, lights, onPick) {
-  if (!solid) return showMap($("map"), outlines, lights, onPick);
+function makeMap(outlines, items, lights, onPick, onHome) {
+  const flat = () => ({ ...showMap($("map"), outlines, lights, onPick), overview() { this.select(null); } });
+  if (!solid || !items.length) return flat();
   let map;
   try {
     map = solid.showMap3d($("map"), $("label"), outlines, items, onPick);
   } catch (error) {
     console.warn("no 3D:", error);
     $("map").replaceWith($("map").cloneNode());
-    return showMap($("map"), outlines, lights, onPick);
+    return flat();
   }
   const views = {
-    "by-peak": [(i) => i.forecast, "Height is the expected peak. One light is 50 MW. Drag to turn, and choose a state to see its forecast. Flat states are not forecast."],
+    "by-peak": [(i) => i.forecast, "Height is the expected peak, and one light is 50 MW. Flat states are not forecast."],
     "by-doubt": [(i) => (i.high - i.low) / i.forecast, "Height is how wide the likely range is for the state's size. Taller means harder to predict."],
   };
   function show(chosen) {
@@ -143,23 +144,117 @@ function makeMap(outlines, items, lights, onPick) {
   for (const id of Object.keys(views)) $(id).addEventListener("click", () => show(id));
   $("nearer").addEventListener("click", () => map.zoom(0.8));
   $("farther").addEventListener("click", () => map.zoom(1.25));
-  $("home").addEventListener("click", () => map.reset());
+  $("home").addEventListener("click", onHome);
   $("tools").hidden = false;
   show("by-peak");
   return map;
 }
 
+// A round trip through the country, so that every flight between two states is short.
+const TOUR = [
+  "Punjab", "Haryana", "Delhi", "Uttar Pradesh", "West Bengal", "Andhra Pradesh", "Tamil Nadu",
+  "Karnataka", "Telangana", "Maharashtra", "Madhya Pradesh", "Rajasthan", "Gujarat",
+];
+
+function element(tag, className, ...content) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...content);
+  return node;
+}
+
+function compared(item) {
+  const change = (item.forecast / item.newest_day - 1) * 100;
+  if (Math.abs(change) < 0.5) return "About the same as on the newest reported day";
+  return `${percent(Math.abs(change))} ${change > 0 ? "higher" : "lower"} than on the newest reported day`;
+}
+
+function panel(data, state, item) {
+  const newest = data.demand.findLast((d) => d.state === state);
+  const caption = element("figcaption", "");
+  const chart = draw(data, state, (text) => { caption.textContent = text; });
+  const box = element(
+    "li", "panel",
+    element("h2", "", state),
+    element("p", "peak", gw(item?.forecast ?? newest.peak_mw)),
+    element("p", "likely-text", item ? `Likely ${gw(item.low)} to ${gw(item.high)}` : `Reported for ${short(newest.date)}`),
+    ...(item ? [element("p", "", compared(item))] : []),
+    element("figure", "", caption, chart),
+  );
+  box.dataset.state = state;
+  return box;
+}
+
+// The page tells one story: the step in the middle of the screen decides where the map looks.
+function tell(steps, map) {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const narrow = matchMedia("(max-width: 760px)");
+  let current;
+  let target = null; // while the page scrolls to a chosen step, the steps in between are skipped
+  let waiting = false;
+
+  function show(step) {
+    if (step === current) return;
+    current = step;
+    for (const other of steps) other.classList.toggle("on", other === step);
+    if (step.dataset.state) map.select(step.dataset.state);
+    else map.overview();
+  }
+  function look() {
+    waiting = false;
+    const line = innerHeight * (narrow.matches ? 0.75 : 0.5);
+    const step = steps.findLast((s) => s.getBoundingClientRect().top <= line) ?? steps[0];
+    if (target && step !== target) return;
+    target = null;
+    show(step);
+  }
+  addEventListener("scroll", () => {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(look);
+  }, { passive: true });
+  // The reader takes over again as soon as they scroll themselves.
+  for (const kind of ["wheel", "touchmove", "keydown"]) addEventListener(kind, () => { target = null; }, { passive: true });
+  look();
+
+  return (step) => {
+    target = step;
+    show(step);
+    const near = Math.abs(step.getBoundingClientRect().top) < innerHeight * 1.6;
+    if (still || near) {
+      step.scrollIntoView({ behavior: still ? "auto" : "smooth" });
+      return;
+    }
+    // Far away: the text fades over while the map, which stays in place, flies there.
+    const story = $("panels").parentElement;
+    story.classList.add("turning");
+    setTimeout(() => {
+      step.scrollIntoView({ behavior: "instant" });
+      story.classList.remove("turning");
+    }, 220);
+  };
+}
+
 function showStates(data, outlines) {
   const date = data.forecasts.at(-1)?.date;
   const items = data.forecasts.filter((f) => f.date === date).sort((a, b) => b.forecast - a.forecast);
+  const newest = data.demand.filter((d) => d.date === data.demand.at(-1).date);
   const lights = items.length
     ? items.map((i) => ({ state: i.state, mw: i.forecast }))
-    : data.demand.filter((d) => d.date === data.demand.at(-1).date).map((d) => ({ state: d.state, mw: d.peak_mw }));
+    : newest.map((d) => ({ state: d.state, mw: d.peak_mw }));
+  const panels = TOUR.filter((state) => lights.some((l) => l.state === state))
+    .map((state) => panel(data, state, items.find((i) => i.state === state)));
+  $("panels").replaceChildren(...panels);
+
+  let go;
+  const choose = (state) => go(panels.find((p) => p.dataset.state === state));
+  const map = makeMap(outlines, items, lights, choose, () => go($("top")));
+  go = tell([$("top"), ...panels], map);
+
   if (!items.length) {
     $("title").textContent = "The first forecast is on its way";
     $("intro").textContent = "The daily job has not saved a forecast yet.";
-    draw(data, "Maharashtra");
-    showMap($("map"), outlines, lights, (state) => draw(data, state)).select("Maharashtra");
+    $("all").hidden = true;
     return;
   }
   const change = items.reduce((s, i) => s + i.forecast, 0) / items.reduce((s, i) => s + i.newest_day, 0) - 1;
@@ -170,30 +265,14 @@ function showStates(data, outlines) {
     `${way === "about the same" ? "as" : "than"} on the newest reported day. Saved ` +
     `${new Date(items[0].made_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` +
     `${items[0].weather ? "." : ", without weather data, which was not available."}`;
-  $("key").textContent = "The bar is the likely range and the mark is the forecast, compared with the newest reported day (centre line). Choose a state to see its last four weeks.";
+  $("key").textContent = "The bar is the likely range and the mark is the forecast, compared with the newest reported day (centre line). Choose a state to see it on the map.";
   const limit = Math.max(...items.flatMap((i) => [i.low, i.high].map((v) => Math.abs(v / i.newest_day - 1))));
-  const rows = items.map((item) => {
-    const button = document.createElement("button");
-    button.textContent = item.state;
-    const line = row([button, gw(item.forecast), strip(item, limit)]);
+  fill($("states"), ["State", "Peak", "Likely range"], items.map((item) => {
+    const line = row([element("button", "", item.state), gw(item.forecast), strip(item, limit)]);
     line.cells[2].className = "range";
-    line.addEventListener("click", () => pick(item));
+    line.addEventListener("click", () => choose(item.state));
     return line;
-  });
-  const map = makeMap(outlines, items, lights, (state) => pick(items.find((i) => i.state === state)));
-  function pick(item) {
-    rows.forEach((line, i) => {
-      line.classList.toggle("on", items[i] === item);
-      line.querySelector("button").setAttribute("aria-pressed", items[i] === item);
-    });
-    $("now-name").textContent = item.state;
-    $("now-peak").textContent = gw(item.forecast);
-    $("now-range").textContent = `Likely ${gw(item.low)} to ${gw(item.high)}`;
-    map.select(item.state);
-    draw(data, item.state);
-  }
-  fill($("states"), ["State", "Peak", "Likely range"], rows);
-  pick(items[0]);
+  }));
 }
 
 function showScores(scores) {

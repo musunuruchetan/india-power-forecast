@@ -9,50 +9,43 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="night">
-  <div class="wrap">
-    <p class="site">India power demand forecast</p>
-    <div class="say">
-      <h1 id="title">Loading the forecast</h1>
-      <p id="intro" class="intro"></p>
-    </div>
-    <p class="now" id="now" aria-live="polite"><span id="now-name"></span><b id="now-peak"></b><span id="now-range"></span></p>
-    <div class="map">
-      <div class="stage">
-        <canvas id="map" tabindex="0" role="img" aria-label="3D map of India. Taller states have a higher expected peak. Arrow keys turn the map. The table below has the same numbers."></canvas>
-        <span id="label" class="label" aria-hidden="true" hidden></span>
-      </div>
-      <div class="tools" id="tools" hidden>
-        <div class="choice" role="group" aria-label="What the height shows">
-          <button type="button" id="by-peak" aria-pressed="true">Expected peak</button>
-          <button type="button" id="by-doubt" aria-pressed="false">Uncertainty</button>
+<main>
+  <div class="night">
+    <div class="wrap story">
+      <header class="intro" id="top">
+        <p class="site">India power demand forecast</p>
+        <div>
+          <h1 id="title">Loading the forecast</h1>
+          <p id="intro"></p>
+          <p class="key"><i></i><span id="map-note">One light is 50 MW of expected peak, spread over its state. States without lights are not forecast.</span></p>
+          <p class="how">Scroll to fly from state to state, or choose one on the map. <a href="#all">Skip to all states</a></p>
         </div>
-        <div class="choice" role="group" aria-label="View">
-          <button type="button" id="nearer" aria-label="Zoom in"><svg viewBox="0 0 16 16"><path d="M3 8h10M8 3v10"/></svg></button>
-          <button type="button" id="farther" aria-label="Zoom out"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button>
-          <button type="button" id="home">Reset view</button>
+      </header>
+      <div class="map">
+        <div class="stage">
+          <canvas id="map" tabindex="0" role="img" aria-label="3D map of India. Taller states have a higher expected peak. Arrow keys turn the map. The text beside it has the same numbers."></canvas>
+          <span id="label" class="label" aria-hidden="true" hidden></span>
+        </div>
+        <div class="tools" id="tools" hidden>
+          <div class="choice" role="group" aria-label="What the height shows">
+            <button type="button" id="by-peak" aria-pressed="true">Expected peak</button>
+            <button type="button" id="by-doubt" aria-pressed="false">Uncertainty</button>
+          </div>
+          <div class="choice" role="group" aria-label="View">
+            <button type="button" id="nearer" class="zoom" aria-label="Zoom in"><svg viewBox="0 0 16 16"><path d="M3 8h10M8 3v10"/></svg></button>
+            <button type="button" id="farther" class="zoom" aria-label="Zoom out"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button>
+            <button type="button" id="home">All of India</button>
+          </div>
         </div>
       </div>
-      <p class="key"><i></i><span id="map-note">One light is 50 MW of expected peak, spread over its state. Choose a state to see its forecast. States without lights are not forecast.</span></p>
+      <ol class="panels" id="panels"></ol>
     </div>
   </div>
-</header>
-<main class="wrap">
-  <section aria-labelledby="states-title">
-    <h2 id="states-title">Expected peak by state</h2>
+  <div class="wrap">
+  <section aria-labelledby="states-title" id="all">
+    <h2 id="states-title">All states</h2>
     <p class="note" id="key"></p>
-    <div class="split">
-      <div class="scroll"><table id="states"></table></div>
-      <figure id="detail">
-        <figcaption><b id="detail-name"></b><span id="detail-text"></span></figcaption>
-        <div id="chart"></div>
-        <ul class="legend">
-          <li><i class="line"></i>What happened</li>
-          <li><i class="dot"></i>Forecast</li>
-          <li><i class="band"></i>Likely range</li>
-        </ul>
-      </figure>
-    </div>
+    <div class="scroll"><table id="states"></table></div>
   </section>
   <section aria-labelledby="score-title">
     <h2 id="score-title">Track record</h2>
@@ -77,6 +70,7 @@
     Map: <a href="https://github.com/datameet/maps">DataMeet India community</a>
     (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), simplified.</p>
   </section>
+  </div>
 </main>
 <script type="module" src="app.js"></script>
 </body>
