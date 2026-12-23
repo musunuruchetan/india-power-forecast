@@ -38,6 +38,12 @@ def test_forecasts_without_weather_and_says_so(demand, sky, morning):
     assert not answer["weather"].any()
 
 
+def test_does_not_claim_weather_it_could_not_learn_from(demand, sky, morning):
+    past, coming = split(sky, morning)
+    answer = daily.forecast(demand, past.iloc[:0], coming, morning)
+    assert not answer["weather"].any()
+
+
 def test_refuses_to_forecast_from_old_reports(demand, sky, morning):
     with pytest.raises(RuntimeError, match="too old"):
         daily.forecast(demand, sky, None, morning + dt.timedelta(days=7))

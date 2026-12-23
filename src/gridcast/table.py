@@ -76,8 +76,9 @@ def read_report(path: Path) -> pd.DataFrame:
     sound = ratio.between(0.95, 3)
     if (~sound).sum() > 2:
         raise ReportError("peak and energy do not fit together")
-    table = table[sound]
-    return table
+    for state in table.loc[~sound, "state"]:
+        print(f"{day}: left out {state}, its peak and energy do not fit together", flush=True)
+    return table[sound]
 
 
 def load(path: Path) -> pd.DataFrame:

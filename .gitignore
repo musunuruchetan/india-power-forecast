@@ -7,3 +7,7 @@ __pycache__/
 data/raw/
 data/raw.zip
 data/fetch.log
+.transfer/
+.uv-python/
+data/old-*/
+data/fetch-part*.log
