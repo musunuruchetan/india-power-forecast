@@ -1,0 +1,26 @@
+{
+ "start": "2026-01-01",
+ "end": "2026-12-22",
+ "without_weather": {
+  "forecast": 4.427826291237315,
+  "last_week": 7.435080420834743,
+  "newest_day": 5.398807586329172,
+  "in_range": 84.03033586132179,
+  "days": 355,
+  "states": {
+   "Maharashtra": 3.04,
+   "Gujarat": 4.28,
+   "Uttar Pradesh": 4.66,
+   "Tamil Nadu": 3.39,
+   "Rajasthan": 3.91,
+   "Madhya Pradesh": 3.1,
+   "Karnataka": 4.27,
+   "Telangana": 4.35,
+   "Andhra Pradesh": 3.9,
+   "Punjab": 6.26,
+   "Haryana": 5.96,
+   "West Bengal": 4.74,
+   "Delhi": 5.69
+  }
+ }
+}

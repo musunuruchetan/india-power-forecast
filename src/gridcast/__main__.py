@@ -12,7 +12,8 @@ def save_backtest(root: Path, start: dt.date, end: dt.date) -> None:
     demand = table.load(root / "data" / "demand.csv")
     sky = weather.load(root / "data" / "weather.csv")
     answer = {"start": str(start), "end": str(end)}
-    for name, use_weather in (("with_weather", True), ("without_weather", False)):
+    kinds = [("without_weather", False)] + ([("with_weather", True)] if len(sky) else [])
+    for name, use_weather in kinds:
         results = backtest.replay(demand, sky, start, end, use_weather)
         answer[name] = backtest.summary(results)
         answer[name]["states"] = backtest.average_error(results, "forecast").round(2).to_dict()

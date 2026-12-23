@@ -38,6 +38,12 @@ def test_forecasts_without_weather_and_says_so(demand, sky, morning):
     assert not answer["weather"].any()
 
 
+def test_does_not_claim_weather_it_could_not_learn_from(demand, sky, morning):
+    past, coming = split(sky, morning)
+    answer = daily.forecast(demand, past.iloc[:0], coming, morning)
+    assert not answer["weather"].any()
+
+
 def test_refuses_to_forecast_from_old_reports(demand, sky, morning):
     with pytest.raises(RuntimeError, match="too old"):
         daily.forecast(demand, sky, None, morning + dt.timedelta(days=7))
@@ -79,6 +85,18 @@ def test_an_early_run_waits_for_weather_and_the_last_run_does_not(offline, morni
     daily.run(root, morning)
     assert not (root / "forecasts").exists()
     daily.run(root, morning, last_try=True)
+    assert len(daily.load_forecasts(root / "forecasts")) == len(STATES)
+
+
+def test_still_forecasts_when_grid_india_does_not_answer(offline, morning):
+    monkeypatch, root, coming = offline
+
+    def refuse(*args, **kwargs):
+        raise ConnectionError("Connection reset by peer")
+
+    monkeypatch.setattr(daily.reports, "fetch", refuse)
+    monkeypatch.setattr(daily, "fresh_weather", lambda *a: coming)
+    daily.run(root, morning)
     assert len(daily.load_forecasts(root / "forecasts")) == len(STATES)
 
 

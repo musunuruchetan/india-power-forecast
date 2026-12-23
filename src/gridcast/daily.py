@@ -12,6 +12,7 @@ from gridcast.model import Model, simple_guesses
 
 INDIA = ZoneInfo("Asia/Kolkata")
 METHODS = ("forecast", "last_week", "newest_day")
+MIN_WEATHER_DAYS = 365  # with less history the model cannot learn what weather does
 OLDEST_REPORT = 5  # days; with older data than this, no forecast is better than a bad one
 
 
@@ -26,7 +27,8 @@ def forecast(
         raise RuntimeError(f"the newest report is from {newest}, too old to forecast {day}")
     # Reports newer than T-2 do not exist in training, so they are not used here either.
     demand = demand[demand["date"] <= day - dt.timedelta(days=features.NEWEST)]
-    use_weather = coming is not None and len(coming) > 0
+    enough = past["date"].nunique() >= MIN_WEATHER_DAYS
+    use_weather = enough and coming is not None and len(coming) > 0
     sky = pd.concat([past, coming]) if use_weather else past
     rows = features.build(demand, sky.drop_duplicates(["date", "state"], keep="first"), day)
     tomorrow = rows["date"] == pd.Timestamp(day)
@@ -96,7 +98,10 @@ def run(root: Path, now: dt.datetime | None = None, last_try: bool = False) -> N
     known = table.load(data / "demand.csv")
     start = max(known["date"]) - dt.timedelta(days=10) if len(known) else dt.date(2023, 1, 1)
     have = set(known["date"])
-    reports.fetch(start, today, data / "raw", skip=have)
+    try:
+        reports.fetch(start, today, data / "raw", skip=have)
+    except OSError as error:  # Grid-India only answers computers in India
+        print(f"no new reports: {error}", flush=True)
     print(f"{table.update(data / 'demand.csv', data / 'raw')} new reports read", flush=True)
     demand = table.load(data / "demand.csv")
 

@@ -177,13 +177,14 @@ function showTest(test) {
     $("test").hidden = true;
     return;
   }
-  const best = test.with_weather;
+  const plain = test.without_weather;
+  const best = test.with_weather ?? plain;
   const full = (date) => say(date, { day: "numeric", month: "long", year: "numeric" });
   $("test-note").textContent =
     `A replay of ${best.days} days from ${full(test.start)} to ${full(test.end)}, using only what was known before each day. These are not live results.`;
   fill($("test-table"), ["Method", "Average miss"], [
-    row(["This forecast", percent(best.forecast)]),
-    row(["This forecast without weather", percent(test.without_weather.forecast)]),
+    ...(test.with_weather ? [row(["This forecast", percent(best.forecast)])] : []),
+    row(["This forecast without weather", percent(plain.forecast)]),
     row(["Same as newest day", percent(best.newest_day)]),
     row(["Same as last week", percent(best.last_week)]),
   ]);

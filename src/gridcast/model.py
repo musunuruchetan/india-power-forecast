@@ -19,6 +19,9 @@ SETTINGS = {
     "random_state": 7,
 }
 LEVELS = {"low": 0.1, "forecast": 0.5, "high": 0.9}  # an 80% range around the middle
+# The raw range held only 72.5% of the peaks from July to December 2025. This much wider, it held
+# 80%. The number was fixed before the model was tested on 2026.
+WIDEN = 1.2
 
 
 def columns(use_weather: bool) -> list[str]:
@@ -48,7 +51,10 @@ class Model:
             [np.exp(p.predict(table[self.columns])) * table["level"] for p in self.parts.values()]
         )
         # The three parts are fitted separately and could cross, so put them in order.
-        answer[list(LEVELS)] = np.sort(guesses, axis=1)
+        low, middle, high = np.sort(guesses, axis=1).T
+        answer["low"] = middle * (low / middle) ** WIDEN
+        answer["forecast"] = middle
+        answer["high"] = middle * (high / middle) ** WIDEN
         return answer
 
 
