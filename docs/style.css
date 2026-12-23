@@ -1,48 +1,63 @@
+@font-face { font-family: Archivo; src: url(archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
 :root {
   color-scheme: light dark;
-  --page: #f5f6f4;
-  --text: #17201c;
-  --quiet: #56605b;
-  --rule: #d3d8d4;
-  --pick: #e6eae6;
-  --forecast: #c2500f;
-  --band: #f3c9ae;
+  --page: #f4f5f6;
+  --text: #171c21;
+  --quiet: #58616a;
+  --rule: #d6dade;
+  --pick: #e6e9ec;
+  --forecast: #a35400;
+  --band: #ecc99a;
+  --night: #0d1217;
+  --night-text: #eceff1;
+  --night-quiet: #9aa5ae;
+  --light: #ffc56e;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #141a17;
-    --text: #e9eeea;
-    --quiet: #9ba69f;
-    --rule: #313a35;
-    --pick: #222b26;
-    --forecast: #f08a4b;
-    --band: #5d3a24;
+    --page: #151b21;
+    --text: #e8ecef;
+    --quiet: #9aa5ae;
+    --rule: #2e3740;
+    --pick: #222b33;
+    --forecast: #ffb653;
+    --band: #6b4a1f;
   }
 }
 * { box-sizing: border-box; }
-body {
-  margin: 0 auto;
-  max-width: 1080px;
-  padding: 24px 20px 64px;
-  background: var(--page);
-  color: var(--text);
-  font: 16px/1.55 system-ui, "Segoe UI", sans-serif;
-}
+body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 Archivo, system-ui, "Segoe UI", sans-serif; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+main.wrap { padding-bottom: 64px; }
 a { color: inherit; text-underline-offset: 3px; }
-.site { margin: 0; font-weight: 600; }
-h1 { margin: 40px 0 12px; max-width: 20ch; font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
-h2 { margin: 0 0 6px; font-size: 1.3rem; }
-section { margin-top: 56px; }
+.night { background: var(--night); color: var(--night-text); }
+.night .wrap { display: grid; grid-template: auto 1fr auto / minmax(0, 5fr) minmax(0, 6fr); column-gap: 32px; padding-top: 24px; padding-bottom: 32px; }
+.site { grid-column: 1; margin: 0; font-weight: 500; }
+.say { grid-column: 1; align-self: center; padding: 32px 0; }
+.now { grid-column: 1; display: grid; margin: 0; font-variant-numeric: tabular-nums; }
+.now b { font-size: 3rem; font-weight: 500; line-height: 1.1; color: var(--light); }
+.now span:last-child { color: var(--night-quiet); }
+.map { grid-area: 1 / 2 / 4 / 3; }
+#map { display: block; width: 100%; aspect-ratio: 1000 / 1071; max-height: 760px; cursor: pointer; }
+.key { display: flex; gap: 12px; max-width: 52ch; margin: 8px 0 0; color: var(--night-quiet); font-size: 0.875rem; }
+.key i { flex: none; width: 4px; height: 4px; margin-top: 9px; border-radius: 50%; background: var(--light); }
+h1 { margin: 0 0 16px; max-width: 14ch; font-size: clamp(2.25rem, 5vw, 3.75rem); font-weight: 500; font-stretch: 88%; line-height: 1.04; letter-spacing: -0.015em; text-wrap: balance; }
+h2 { margin: 0 0 8px; font-size: 1.5rem; font-weight: 500; line-height: 1.2; }
+section { margin-top: 64px; }
 section > p { max-width: 68ch; }
-.intro { max-width: 60ch; margin: 0; font-size: 1.1rem; }
+.intro { max-width: 44ch; margin: 0; color: var(--night-quiet); font-size: 1.125rem; }
 .note { margin: 0 0 16px; color: var(--quiet); }
-.split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-th { padding: 6px 10px 6px 0; color: var(--quiet); font-size: 0.85rem; font-weight: 500; text-align: left; }
-td { height: 40px; padding: 4px 10px 4px 0; border-top: 1px solid var(--rule); white-space: nowrap; }
+th { padding: 8px 12px 8px 0; color: var(--quiet); font-size: 0.875rem; font-weight: 500; text-align: left; }
+td { height: 40px; padding: 4px 12px 4px 0; border-top: 1px solid var(--rule); white-space: nowrap; }
 th.n, td.n { text-align: right; }
-td.range { width: 38%; min-width: 120px; }
+td.range { width: 42%; min-width: 128px; padding-left: 16px; padding-right: 0; }
+#states th:last-child { padding-left: 16px; }
+table.short { max-width: 640px; }
+table.short .bar { width: 50%; }
+.bar i { display: block; height: 8px; border-radius: 2px; background: var(--quiet); }
+.bar i.ours { background: var(--forecast); }
 td.range svg { display: block; width: 100%; height: 20px; }
 #states tbody tr { cursor: pointer; }
 #states tbody tr:hover, #states tbody tr.on { background: var(--pick); }
@@ -50,7 +65,7 @@ td.range svg { display: block; width: 100%; height: 20px; }
 :focus-visible { outline: 2px solid var(--forecast); outline-offset: 2px; }
 figure { position: sticky; top: 20px; margin: 0; }
 figcaption { display: grid; }
-figcaption b { font-size: 1.15rem; }
+figcaption b { font-size: 1.125rem; font-weight: 500; }
 figcaption span { min-height: 1.6em; color: var(--quiet); }
 #chart svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
 #chart text { fill: var(--quiet); font-size: 12px; }
@@ -59,14 +74,19 @@ figcaption span { min-height: 1.6em; color: var(--quiet); }
 .point { fill: var(--forecast); stroke: var(--page); stroke-width: 2; }
 .likely { stroke: var(--band); stroke-linecap: round; }
 .cursor { stroke: var(--quiet); }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; padding: 0; list-style: none; color: var(--quiet); font-size: 0.85rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; padding: 0; list-style: none; color: var(--quiet); font-size: 0.875rem; }
 .legend i { display: inline-block; margin-right: 6px; vertical-align: middle; }
 .legend .line { width: 16px; height: 2px; background: var(--text); }
 .legend .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--forecast); }
 .legend .band { width: 8px; height: 16px; border-radius: 4px; background: var(--band); }
 @media (max-width: 760px) {
+  .wrap { padding: 0 20px; }
+  .night .wrap { grid-template: none / minmax(0, 1fr); padding-top: 20px; padding-bottom: 24px; }
+  .map { grid-area: auto; margin-top: 8px; }
+  .say { padding: 24px 0; }
+  .now b { font-size: 2.25rem; }
   .split { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   figure { position: static; order: -1; }
-  h1 { margin-top: 28px; }
-  section { margin-top: 44px; }
+  section { margin-top: 48px; }
+  #chart text { font-size: 15px; }
 }

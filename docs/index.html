@@ -5,21 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>India power demand forecast</title>
 <meta name="description" content="Tomorrow's peak electricity demand in 13 Indian states, saved before the day starts and scored afterwards.">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <p class="site">India power demand forecast</p>
-  <h1 id="title">Loading the forecast</h1>
-  <p id="intro" class="intro"></p>
+<header class="night">
+  <div class="wrap">
+    <p class="site">India power demand forecast</p>
+    <div class="say">
+      <h1 id="title">Loading the forecast</h1>
+      <p id="intro" class="intro"></p>
+    </div>
+    <p class="now" id="now" aria-live="polite"><span id="now-name"></span><b id="now-peak"></b><span id="now-range"></span></p>
+    <div class="map">
+      <canvas id="map" role="img" aria-label="Map of India. Every light is 50 megawatts of a state's expected peak. The table below has the same numbers."></canvas>
+      <p class="key"><i></i><span>One light is 50 MW of expected peak, spread over its state. Choose a state to see its forecast. States without lights are not forecast.</span></p>
+    </div>
+  </div>
 </header>
-<main>
+<main class="wrap">
   <section aria-labelledby="states-title">
     <h2 id="states-title">Expected peak by state</h2>
     <p class="note" id="key"></p>
     <div class="split">
       <div class="scroll"><table id="states"></table></div>
-      <figure id="detail" aria-live="polite">
+      <figure id="detail">
         <figcaption><b id="detail-name"></b><span id="detail-text"></span></figcaption>
         <div id="chart"></div>
         <ul class="legend">
@@ -38,7 +48,7 @@
   <section aria-labelledby="test-title" id="test">
     <h2 id="test-title">Test on past days</h2>
     <p class="note" id="test-note"></p>
-    <div class="scroll"><table id="test-table"></table></div>
+    <div class="scroll"><table id="test-table" class="short"></table></div>
   </section>
   <section aria-labelledby="how-title">
     <h2 id="how-title">How it works</h2>
@@ -49,7 +59,9 @@
     <p>The numbers are demand that was met. Where power was cut, true demand was higher.</p>
     <p><a href="https://github.com/musunuruchetan/india-power-forecast">Code and method</a>.
     Data: <a href="https://grid-india.in">Grid-India</a> daily reports.
-    Weather: <a href="https://open-meteo.com">Open-Meteo</a>.</p>
+    Weather: <a href="https://open-meteo.com">Open-Meteo</a>.
+    Map: <a href="https://github.com/datameet/maps">DataMeet India community</a>
+    (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), simplified.</p>
   </section>
 </main>
 <script type="module" src="app.js"></script>

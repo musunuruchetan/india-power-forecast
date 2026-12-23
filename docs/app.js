@@ -1,3 +1,5 @@
+import { showMap } from "./map.js";
+
 const $ = (id) => document.getElementById(id);
 const DAY = 86400000;
 const time = (date) => Date.parse(`${date}T00:00:00Z`);
@@ -116,18 +118,22 @@ function draw(data, state) {
   $("chart").replaceChildren(svg);
 }
 
-function showStates(data) {
+function showStates(data, outlines) {
   const date = data.forecasts.at(-1)?.date;
   const items = data.forecasts.filter((f) => f.date === date).sort((a, b) => b.forecast - a.forecast);
+  const lights = items.length
+    ? items.map((i) => ({ state: i.state, mw: i.forecast }))
+    : data.demand.filter((d) => d.date === data.demand.at(-1).date).map((d) => ({ state: d.state, mw: d.peak_mw }));
   if (!items.length) {
     $("title").textContent = "The first forecast is on its way";
     $("intro").textContent = "The daily job has not saved a forecast yet.";
     draw(data, "Maharashtra");
+    showMap($("map"), outlines, lights, (state) => draw(data, state)).select("Maharashtra");
     return;
   }
   const change = items.reduce((s, i) => s + i.forecast, 0) / items.reduce((s, i) => s + i.newest_day, 0) - 1;
   const way = Math.abs(change) < 0.005 ? "about the same" : change > 0 ? "higher" : "lower";
-  $("title").textContent = `${long(date)}: power demand looks ${way}`;
+  $("title").textContent = `${long(date).replace(/(\d+) /, "$1\u00a0")}: power demand looks ${way}`;
   $("intro").textContent =
     `Across 13 states, peaks are expected to be ${way === "about the same" ? way : `${percent(Math.abs(change) * 100)} ${way}`} ` +
     `${way === "about the same" ? "as" : "than"} on the newest reported day. Saved ` +
@@ -140,17 +146,23 @@ function showStates(data) {
     button.textContent = item.state;
     const line = row([button, gw(item.forecast), strip(item, limit)]);
     line.cells[2].className = "range";
-    line.addEventListener("click", () => {
-      for (const other of rows) {
-        other.classList.toggle("on", other === line);
-        other.querySelector("button").setAttribute("aria-pressed", other === line);
-      }
-      draw(data, item.state);
-    });
+    line.addEventListener("click", () => pick(item));
     return line;
   });
+  const map = showMap($("map"), outlines, lights, (state) => pick(items.find((i) => i.state === state)));
+  function pick(item) {
+    rows.forEach((line, i) => {
+      line.classList.toggle("on", items[i] === item);
+      line.querySelector("button").setAttribute("aria-pressed", items[i] === item);
+    });
+    $("now-name").textContent = item.state;
+    $("now-peak").textContent = gw(item.forecast);
+    $("now-range").textContent = `Likely ${gw(item.low)} to ${gw(item.high)}`;
+    map.select(item.state);
+    draw(data, item.state);
+  }
   fill($("states"), ["State", "Peak", "Likely range"], rows);
-  rows[0].click();
+  pick(items[0]);
 }
 
 function showScores(scores) {
@@ -182,19 +194,32 @@ function showTest(test) {
   const full = (date) => say(date, { day: "numeric", month: "long", year: "numeric" });
   $("test-note").textContent =
     `A replay of ${best.days} days from ${full(test.start)} to ${full(test.end)}, using only what was known before each day. These are not live results.`;
-  fill($("test-table"), ["Method", "Average miss"], [
-    ...(test.with_weather ? [row(["This forecast", percent(best.forecast)])] : []),
-    row(["This forecast without weather", percent(plain.forecast)]),
-    row(["Same as newest day", percent(best.newest_day)]),
-    row(["Same as last week", percent(best.last_week)]),
-  ]);
+  const methods = [
+    ...(test.with_weather ? [["This forecast", best.forecast]] : []),
+    ["This forecast without weather", plain.forecast],
+    ["Same as newest day", best.newest_day],
+    ["Same as last week", best.last_week],
+  ];
+  const worst = Math.max(...methods.map(([, miss]) => miss));
+  fill($("test-table"), ["Method", "Average miss", ""], methods.map(([name, miss]) => {
+    const bar = document.createElement("i");
+    bar.style.width = `${(miss / worst) * 100}%`;
+    if (name.startsWith("This")) bar.className = "ours";
+    const line = row([name, percent(miss), bar]);
+    line.cells[2].className = "bar";
+    return line;
+  }));
+}
+
+async function load(file) {
+  const response = await fetch(file, { cache: "no-cache" });
+  if (!response.ok) throw new Error(`${file}: ${response.status}`);
+  return response.json();
 }
 
 try {
-  const response = await fetch("data.json", { cache: "no-cache" });
-  if (!response.ok) throw new Error(response.status);
-  const data = await response.json();
-  showStates(data);
+  const [data, outlines] = await Promise.all(["data.json", "map.json"].map(load));
+  showStates(data, outlines);
   showScores(data.scores);
   showTest(data.backtest);
 } catch (error) {

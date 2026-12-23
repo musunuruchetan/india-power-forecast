@@ -3,6 +3,8 @@
 Forecasts tomorrow's peak electricity demand in 13 Indian states, saves the forecast before the
 day starts, and scores it in public once the real number is out.
 
+![The scoreboard page: a night map of India where each light is 50 MW of expected demand](docs/screenshot.png)
+
 Many forecasting projects only show a test on old data. Here every forecast is committed before
 the answer exists, and the
 [commit history](https://github.com/musunuruchetan/india-power-forecast/commits/main/forecasts)
@@ -66,4 +68,6 @@ uv run python -m gridcast site         # refresh the web page's data
 ## Data
 
 Demand: [Grid-India](https://grid-india.in) daily power supply position reports.
-Weather: [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Code: MIT.
+Weather: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
+State outlines: [DataMeet India community](https://github.com/datameet/maps) (CC BY 4.0), simplified by
+`scripts/make_map.py`. Typeface: Archivo (OFL). Code: MIT.
