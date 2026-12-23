@@ -67,8 +67,10 @@ def saved_report(folder: Path, day: dt.date) -> Path | None:
     return next((p for s in MAGIC if (p := folder / f"{day}{s}").exists()), None)
 
 
-def fetch(start: dt.date, end: dt.date, folder: Path) -> list[dt.date]:
-    """Download the reports from start to end that the folder does not have yet."""
+def fetch(
+    start: dt.date, end: dt.date, folder: Path, skip: set[dt.date] | None = None
+) -> list[dt.date]:
+    """Download the reports from start to end that are neither in the folder nor in `skip`."""
     folder.mkdir(parents=True, exist_ok=True)
     wanted = {}
     month = start.replace(day=1)
@@ -78,7 +80,7 @@ def fetch(start: dt.date, end: dt.date, folder: Path) -> list[dt.date]:
         wanted |= {
             day: path
             for day, path in listed.items()
-            if start <= day <= end and not saved_report(folder, day)
+            if start <= day <= end and day not in (skip or ()) and not saved_report(folder, day)
         }
         month = (month + dt.timedelta(days=32)).replace(day=1)
 

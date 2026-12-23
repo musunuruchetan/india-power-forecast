@@ -42,7 +42,9 @@ def _report_date(sheet: pd.DataFrame) -> dt.date:
 def read_report(path: Path) -> pd.DataFrame:
     """One row per state. Rows and columns are found by name, because their places move."""
     try:
-        sheet = pd.read_excel(path, sheet_name="MOP_E", header=None, dtype=object)
+        sheet = pd.read_excel(
+            path, sheet_name="MOP_E", header=None, dtype=object, engine="calamine"
+        )
     except ValueError as error:
         raise ReportError(str(error)) from error
     titles = [i for i, cell in enumerate(sheet[0]) if TITLE in _text(cell).lower()]
@@ -67,14 +69,14 @@ def read_report(path: Path) -> pd.DataFrame:
     table = pd.DataFrame(rows, columns=COLUMNS)
     if sorted(table["state"]) != sorted(STATES):
         raise ReportError(f"states missing or repeated: {set(STATES) - set(table['state'])}")
-    numbers = table[COLUMNS[2:]].apply(pd.to_numeric, errors="coerce")
-    if numbers[["peak_mw", "energy_mu"]].isna().any(axis=None):
-        raise ReportError("a number is missing")
-    # Average load is energy over 24 hours. The peak cannot be lower, nor many times higher.
-    ratio = numbers["peak_mw"] / (numbers["energy_mu"] * 1000 / 24)
-    if not ratio.between(0.95, 3).all():
+    table[COLUMNS[2:]] = table[COLUMNS[2:]].apply(pd.to_numeric, errors="coerce")
+    # Reports have typing errors now and then. Average load is energy over 24 hours, so a peak
+    # below it, or many times above it, means that one of the two numbers is wrong.
+    ratio = table["peak_mw"] / (table["energy_mu"] * 1000 / 24)
+    sound = ratio.between(0.95, 3)
+    if (~sound).sum() > 2:
         raise ReportError("peak and energy do not fit together")
-    table[COLUMNS[2:]] = numbers
+    table = table[sound]
     return table
 
 

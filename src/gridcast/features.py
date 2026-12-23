@@ -85,7 +85,7 @@ def build(demand: pd.DataFrame, weather: pd.DataFrame, end: dt.date) -> pd.DataF
     table.index.names = ["date", "state"]
     table = table.reset_index()
     table["weekday"] = table["date"].dt.weekday
-    angle = 2 * np.pi * table["date"].dt.dayofyear / 365.25
+    angle = 2 * np.pi * table["date"].dt.day_of_year / 365.25
     table["season_sin"], table["season_cos"] = np.sin(angle), np.cos(angle)
     table["state"] = pd.Categorical(table["state"], categories=list(STATES))
     return table

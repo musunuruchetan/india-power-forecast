@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>India power demand forecast</title>
+<meta name="description" content="Tomorrow's peak electricity demand in 13 Indian states, saved before the day starts and scored afterwards.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <p class="site">India power demand forecast</p>
+  <h1 id="title">Loading the forecast</h1>
+  <p id="intro" class="intro"></p>
+</header>
+<main>
+  <section aria-labelledby="states-title">
+    <h2 id="states-title">Expected peak by state</h2>
+    <p class="note" id="key"></p>
+    <div class="split">
+      <div class="scroll"><table id="states"></table></div>
+      <figure id="detail" aria-live="polite">
+        <figcaption><b id="detail-name"></b><span id="detail-text"></span></figcaption>
+        <div id="chart"></div>
+        <ul class="legend">
+          <li><i class="line"></i>What happened</li>
+          <li><i class="dot"></i>Forecast</li>
+          <li><i class="band"></i>Likely range</li>
+        </ul>
+      </figure>
+    </div>
+  </section>
+  <section aria-labelledby="score-title">
+    <h2 id="score-title">Track record</h2>
+    <p class="note" id="score-note"></p>
+    <div class="scroll"><table id="score"></table></div>
+  </section>
+  <section aria-labelledby="test-title" id="test">
+    <h2 id="test-title">Test on past days</h2>
+    <p class="note" id="test-note"></p>
+    <div class="scroll"><table id="test-table"></table></div>
+  </section>
+  <section aria-labelledby="how-title">
+    <h2 id="how-title">How it works</h2>
+    <p>Each morning Grid-India reports the highest demand that every state met the day before. A
+    scheduled job reads that report and a weather forecast, predicts the next day's peak, and
+    saves the prediction to GitHub. Saved forecasts are never edited, and the
+    <a href="https://github.com/musunuruchetan/india-power-forecast/commits/main/forecasts">commit
+    history</a> shows when each one was made.</p>
+    <p>The numbers are demand that was met. Where power was cut, true demand was higher.</p>
+    <p><a href="https://github.com/musunuruchetan/india-power-forecast">Code and method</a>.
+    Data: <a href="https://grid-india.in">Grid-India</a> daily reports.
+    Weather: <a href="https://open-meteo.com">Open-Meteo</a>.</p>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
