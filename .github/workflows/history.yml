@@ -1,0 +1,40 @@
+name: Rebuild history
+
+# Runs once per push to this branch: fills gaps in the reports and downloads old weather forecasts.
+on:
+  push:
+    branches: [history]
+    paths: [.github/workflows/history.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked --no-dev
+      - name: Reports
+        run: |
+          uv run --no-dev python - <<'PY'
+          import datetime as dt
+          from pathlib import Path
+          from gridcast import reports, table
+          file, raw = Path("data/demand.csv"), Path("data/raw")
+          have = set(table.load(file)["date"])
+          reports.fetch(dt.date(2023, 1, 1), dt.date(2026, 12, 22), raw, skip=have)
+          print(table.update(file, raw), "reports added")
+          PY
+      - name: Weather
+        run: uv run --no-dev python -m gridcast weather --start 2024-01-21 --end 2026-12-23
+      - name: Save
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Demand and weather history"
+          git push
